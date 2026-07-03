@@ -1,0 +1,81 @@
+# Text and array diffing utilities for mq, built on top of mq's native
+# Myers-diff engine (the same one that powers `assert_eq`'s failure output).
+# https://github.com/harehare/mq
+
+import "md"
+
+# Computes a diff between two strings, one entry per line.
+# Returns an array of `{tag, value}` (and `inline` for replaced lines),
+# where `tag` is one of `"equal"`, `"insert"`, `"delete"`.
+def diff_lines(a, b):
+  _diff(split(to_string(a), "\n"), split(to_string(b), "\n"))
+end
+
+# Computes a diff between two strings, one entry per whitespace-separated word.
+def diff_words(a, b):
+  let words_a = filter(split(to_string(a), "\\s+"), fn(w): w != "";)
+  | let words_b = filter(split(to_string(b), "\\s+"), fn(w): w != "";)
+  | _diff(words_a, words_b)
+end
+
+# Computes a diff between two strings, one entry per character.
+def diff_chars(a, b):
+  _diff(to_array(to_string(a)), to_array(to_string(b)))
+end
+
+# Computes a diff between two arbitrary arrays of values
+# (e.g. Markdown nodes, dicts, numbers).
+def diff_array(a, b):
+  _diff(a, b)
+end
+
+# Returns true if a diff entry is unchanged.
+def is_equal(entry): entry["tag"] == "equal";
+
+# Returns true if a diff entry was added.
+def is_added(entry): entry["tag"] == "insert";
+
+# Returns true if a diff entry was removed.
+def is_removed(entry): entry["tag"] == "delete";
+
+# Extracts the values that were added.
+def added(result): map(filter(result, is_added), fn(e): e["value"];);
+
+# Extracts the values that were removed.
+def removed(result): map(filter(result, is_removed), fn(e): e["value"];);
+
+# Extracts the values that are unchanged.
+def unchanged(result): map(filter(result, is_equal), fn(e): e["value"];);
+
+# Returns true if the diff result contains any additions or removals.
+def has_changes(result): any(result, fn(e): !is_equal(e););
+
+# Summarizes a diff result as `{added, removed, unchanged}` counts.
+def stat(result):
+  {
+    "added": len(added(result)),
+    "removed": len(removed(result)),
+    "unchanged": len(unchanged(result)),
+  }
+end
+
+def _diff_prefix(entry):
+  if (is_added(entry)):
+    "+ "
+  elif (is_removed(entry)):
+    "- "
+  else:
+    "  "
+end
+
+# Renders a diff result as unified-diff-style text
+# (each line prefixed with "+ ", "- ", or "  ").
+def to_unified(result):
+  join(map(result, fn(e): _diff_prefix(e) + to_string(e["value"]);), "\n")
+end
+
+# Renders a diff result as a fenced ```diff Markdown code block,
+# ready to drop into a changelog or PR description.
+def to_markdown(result):
+  to_unified(result) | md::code(self, "diff")
+end
