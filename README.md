@@ -19,16 +19,16 @@ cp diff.mq ~/.local/mq/config/
 
 ### HTTP Import (no local installation needed)
 
-If `mq` was built with the `http-import` feature, you can import directly from GitHub without any local setup:
+HTTP imports are disabled by default; pass `--allow-http-import` to import directly from GitHub without any local setup:
 
 ```sh
-mq -I raw 'import "github.com/harehare/diff.mq" | diff::diff_lines(read_file("old.md"), read_file("new.md"))'
+mq --allow-http-import -I raw 'import "github.com/harehare/diff.mq" | diff::diff_lines(read_file("old.md"), read_file("new.md"))'
 ```
 
 Pin to a specific release with `@vX.Y.Z`:
 
 ```sh
-mq -I raw 'import "github.com/harehare/diff.mq@v0.1.0" | ...'
+mq --allow-http-import -I raw 'import "github.com/harehare/diff.mq@v0.1.0" | ...'
 ```
 
 ## Usage
